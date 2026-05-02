@@ -7,6 +7,10 @@
  */
 
 export * from "./analyzeMealBody";
+export * from "./authorizationSessionHeaderParameter";
+export * from "./authUser";
+export * from "./authUserEnvelope";
+export * from "./beginBrowserLoginParams";
 export * from "./calorieEntry";
 export * from "./calorieEntryMealType";
 export * from "./calorieGoal";
@@ -15,11 +19,16 @@ export * from "./createCalorieEntryBodyMealType";
 export * from "./dailySummary";
 export * from "./dailySummaryBreakdownByMeal";
 export * from "./dayHistory";
+export * from "./errorEnvelope";
 export * from "./foodItem";
 export * from "./getDailySummaryParams";
 export * from "./getHistoryParams";
+export * from "./handleBrowserLoginCallbackParams";
 export * from "./healthStatus";
 export * from "./listEntriesParams";
+export * from "./logoutSuccess";
 export * from "./mealAnalysis";
 export * from "./mealAnalysisConfidence";
+export * from "./mobileTokenExchangeRequest";
+export * from "./mobileTokenExchangeSuccess";
 export * from "./setGoalBody";

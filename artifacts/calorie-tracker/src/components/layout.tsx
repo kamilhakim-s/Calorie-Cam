@@ -1,8 +1,10 @@
 import { Link, useLocation } from "wouter";
-import { Home, PlusCircle, History, Settings } from "lucide-react";
+import { Home, PlusCircle, History, Settings, LogOut } from "lucide-react";
+import { useAuth } from "@workspace/replit-auth-web";
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
+  const { user, logout } = useAuth();
 
   const navItems = [
     { href: "/", icon: Home, label: "Today" },
@@ -64,11 +66,47 @@ export function Layout({ children }: { children: React.ReactNode }) {
                     : "text-muted-foreground hover:bg-muted hover:text-foreground"
                 }`}
               >
-                <Icon className={`w-5 h-5 ${isActive ? "" : ""}`} />
+                <Icon className="w-5 h-5" />
                 <span>{item.label}</span>
               </Link>
             );
           })}
+        </div>
+
+        {/* User info + logout at bottom */}
+        <div className="p-4 border-t">
+          {user && (
+            <div className="flex items-center gap-3 mb-3 px-1">
+              {user.profileImageUrl ? (
+                <img
+                  src={user.profileImageUrl}
+                  alt="Profile"
+                  className="w-8 h-8 rounded-full object-cover"
+                />
+              ) : (
+                <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center text-primary font-semibold text-sm">
+                  {user.firstName?.[0] ?? user.email?.[0] ?? "?"}
+                </div>
+              )}
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-foreground truncate">
+                  {user.firstName && user.lastName
+                    ? `${user.firstName} ${user.lastName}`
+                    : user.email ?? "User"}
+                </p>
+                {user.email && (
+                  <p className="text-xs text-muted-foreground truncate">{user.email}</p>
+                )}
+              </div>
+            </div>
+          )}
+          <button
+            onClick={logout}
+            className="flex items-center gap-3 px-4 py-2.5 rounded-lg w-full text-muted-foreground hover:bg-muted hover:text-foreground transition-all text-sm"
+          >
+            <LogOut className="w-4 h-4" />
+            <span>Log out</span>
+          </button>
         </div>
       </nav>
     </div>
