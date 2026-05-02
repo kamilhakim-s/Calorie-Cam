@@ -5,18 +5,34 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import type {
+  MutationFunction,
   QueryFunction,
   QueryKey,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult,
 } from "@tanstack/react-query";
 
-import type { HealthStatus } from "./api.schemas";
+import type {
+  AnalyzeMealBody,
+  CalorieEntry,
+  CalorieGoal,
+  CreateCalorieEntryBody,
+  DailySummary,
+  DayHistory,
+  GetDailySummaryParams,
+  GetHistoryParams,
+  HealthStatus,
+  ListEntriesParams,
+  MealAnalysis,
+  SetGoalBody,
+} from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
-import type { ErrorType } from "../custom-fetch";
+import type { ErrorType, BodyType } from "../custom-fetch";
 
 type AwaitedInput<T> = PromiseLike<T> | T;
 
@@ -99,3 +115,692 @@ export function useHealthCheck<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * @summary List all calorie entries for a date
+ */
+export const getListEntriesUrl = (params?: ListEntriesParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/entries?${stringifiedParams}`
+    : `/api/entries`;
+};
+
+export const listEntries = async (
+  params?: ListEntriesParams,
+  options?: RequestInit,
+): Promise<CalorieEntry[]> => {
+  return customFetch<CalorieEntry[]>(getListEntriesUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListEntriesQueryKey = (params?: ListEntriesParams) => {
+  return [`/api/entries`, ...(params ? [params] : [])] as const;
+};
+
+export const getListEntriesQueryOptions = <
+  TData = Awaited<ReturnType<typeof listEntries>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: ListEntriesParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listEntries>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListEntriesQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listEntries>>> = ({
+    signal,
+  }) => listEntries(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listEntries>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListEntriesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listEntries>>
+>;
+export type ListEntriesQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List all calorie entries for a date
+ */
+
+export function useListEntries<
+  TData = Awaited<ReturnType<typeof listEntries>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: ListEntriesParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listEntries>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListEntriesQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Add a calorie entry
+ */
+export const getCreateEntryUrl = () => {
+  return `/api/entries`;
+};
+
+export const createEntry = async (
+  createCalorieEntryBody: CreateCalorieEntryBody,
+  options?: RequestInit,
+): Promise<CalorieEntry> => {
+  return customFetch<CalorieEntry>(getCreateEntryUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createCalorieEntryBody),
+  });
+};
+
+export const getCreateEntryMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createEntry>>,
+    TError,
+    { data: BodyType<CreateCalorieEntryBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createEntry>>,
+  TError,
+  { data: BodyType<CreateCalorieEntryBody> },
+  TContext
+> => {
+  const mutationKey = ["createEntry"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createEntry>>,
+    { data: BodyType<CreateCalorieEntryBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createEntry(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateEntryMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createEntry>>
+>;
+export type CreateEntryMutationBody = BodyType<CreateCalorieEntryBody>;
+export type CreateEntryMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Add a calorie entry
+ */
+export const useCreateEntry = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createEntry>>,
+    TError,
+    { data: BodyType<CreateCalorieEntryBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createEntry>>,
+  TError,
+  { data: BodyType<CreateCalorieEntryBody> },
+  TContext
+> => {
+  return useMutation(getCreateEntryMutationOptions(options));
+};
+
+/**
+ * @summary Delete a calorie entry
+ */
+export const getDeleteEntryUrl = (id: number) => {
+  return `/api/entries/${id}`;
+};
+
+export const deleteEntry = async (
+  id: number,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getDeleteEntryUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteEntryMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteEntry>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteEntry>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["deleteEntry"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteEntry>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deleteEntry(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteEntryMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteEntry>>
+>;
+
+export type DeleteEntryMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Delete a calorie entry
+ */
+export const useDeleteEntry = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteEntry>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteEntry>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getDeleteEntryMutationOptions(options));
+};
+
+/**
+ * @summary Get daily calorie summary
+ */
+export const getGetDailySummaryUrl = (params?: GetDailySummaryParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/entries/summary?${stringifiedParams}`
+    : `/api/entries/summary`;
+};
+
+export const getDailySummary = async (
+  params?: GetDailySummaryParams,
+  options?: RequestInit,
+): Promise<DailySummary> => {
+  return customFetch<DailySummary>(getGetDailySummaryUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetDailySummaryQueryKey = (params?: GetDailySummaryParams) => {
+  return [`/api/entries/summary`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetDailySummaryQueryOptions = <
+  TData = Awaited<ReturnType<typeof getDailySummary>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: GetDailySummaryParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getDailySummary>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetDailySummaryQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getDailySummary>>> = ({
+    signal,
+  }) => getDailySummary(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getDailySummary>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetDailySummaryQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getDailySummary>>
+>;
+export type GetDailySummaryQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get daily calorie summary
+ */
+
+export function useGetDailySummary<
+  TData = Awaited<ReturnType<typeof getDailySummary>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: GetDailySummaryParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getDailySummary>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetDailySummaryQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Get calorie history for the past N days
+ */
+export const getGetHistoryUrl = (params?: GetHistoryParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/entries/history?${stringifiedParams}`
+    : `/api/entries/history`;
+};
+
+export const getHistory = async (
+  params?: GetHistoryParams,
+  options?: RequestInit,
+): Promise<DayHistory[]> => {
+  return customFetch<DayHistory[]>(getGetHistoryUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetHistoryQueryKey = (params?: GetHistoryParams) => {
+  return [`/api/entries/history`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetHistoryQueryOptions = <
+  TData = Awaited<ReturnType<typeof getHistory>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: GetHistoryParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getHistory>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetHistoryQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getHistory>>> = ({
+    signal,
+  }) => getHistory(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getHistory>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetHistoryQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getHistory>>
+>;
+export type GetHistoryQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get calorie history for the past N days
+ */
+
+export function useGetHistory<
+  TData = Awaited<ReturnType<typeof getHistory>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: GetHistoryParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getHistory>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetHistoryQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Get current daily calorie goal
+ */
+export const getGetGoalUrl = () => {
+  return `/api/goals`;
+};
+
+export const getGoal = async (options?: RequestInit): Promise<CalorieGoal> => {
+  return customFetch<CalorieGoal>(getGetGoalUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetGoalQueryKey = () => {
+  return [`/api/goals`] as const;
+};
+
+export const getGetGoalQueryOptions = <
+  TData = Awaited<ReturnType<typeof getGoal>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<Awaited<ReturnType<typeof getGoal>>, TError, TData>;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetGoalQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getGoal>>> = ({
+    signal,
+  }) => getGoal({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getGoal>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetGoalQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getGoal>>
+>;
+export type GetGoalQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get current daily calorie goal
+ */
+
+export function useGetGoal<
+  TData = Awaited<ReturnType<typeof getGoal>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<Awaited<ReturnType<typeof getGoal>>, TError, TData>;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetGoalQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Set daily calorie goal
+ */
+export const getSetGoalUrl = () => {
+  return `/api/goals`;
+};
+
+export const setGoal = async (
+  setGoalBody: SetGoalBody,
+  options?: RequestInit,
+): Promise<CalorieGoal> => {
+  return customFetch<CalorieGoal>(getSetGoalUrl(), {
+    ...options,
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(setGoalBody),
+  });
+};
+
+export const getSetGoalMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof setGoal>>,
+    TError,
+    { data: BodyType<SetGoalBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof setGoal>>,
+  TError,
+  { data: BodyType<SetGoalBody> },
+  TContext
+> => {
+  const mutationKey = ["setGoal"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof setGoal>>,
+    { data: BodyType<SetGoalBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return setGoal(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SetGoalMutationResult = NonNullable<
+  Awaited<ReturnType<typeof setGoal>>
+>;
+export type SetGoalMutationBody = BodyType<SetGoalBody>;
+export type SetGoalMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Set daily calorie goal
+ */
+export const useSetGoal = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof setGoal>>,
+    TError,
+    { data: BodyType<SetGoalBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof setGoal>>,
+  TError,
+  { data: BodyType<SetGoalBody> },
+  TContext
+> => {
+  return useMutation(getSetGoalMutationOptions(options));
+};
+
+/**
+ * @summary Analyze a meal photo and estimate calories
+ */
+export const getAnalyzeMealUrl = () => {
+  return `/api/ai/analyze-meal`;
+};
+
+export const analyzeMeal = async (
+  analyzeMealBody: AnalyzeMealBody,
+  options?: RequestInit,
+): Promise<MealAnalysis> => {
+  return customFetch<MealAnalysis>(getAnalyzeMealUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(analyzeMealBody),
+  });
+};
+
+export const getAnalyzeMealMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof analyzeMeal>>,
+    TError,
+    { data: BodyType<AnalyzeMealBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof analyzeMeal>>,
+  TError,
+  { data: BodyType<AnalyzeMealBody> },
+  TContext
+> => {
+  const mutationKey = ["analyzeMeal"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof analyzeMeal>>,
+    { data: BodyType<AnalyzeMealBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return analyzeMeal(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AnalyzeMealMutationResult = NonNullable<
+  Awaited<ReturnType<typeof analyzeMeal>>
+>;
+export type AnalyzeMealMutationBody = BodyType<AnalyzeMealBody>;
+export type AnalyzeMealMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Analyze a meal photo and estimate calories
+ */
+export const useAnalyzeMeal = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof analyzeMeal>>,
+    TError,
+    { data: BodyType<AnalyzeMealBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof analyzeMeal>>,
+  TError,
+  { data: BodyType<AnalyzeMealBody> },
+  TContext
+> => {
+  return useMutation(getAnalyzeMealMutationOptions(options));
+};

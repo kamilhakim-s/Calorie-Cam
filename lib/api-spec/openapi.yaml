@@ -10,6 +10,12 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: entries
+    description: Calorie entry operations
+  - name: goals
+    description: Daily calorie goal operations
+  - name: ai
+    description: AI meal analysis operations
 paths:
   /healthz:
     get:
@@ -24,6 +30,152 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /entries:
+    get:
+      operationId: listEntries
+      tags: [entries]
+      summary: List all calorie entries for a date
+      parameters:
+        - name: date
+          in: query
+          required: false
+          schema:
+            type: string
+            description: ISO date string (YYYY-MM-DD). Defaults to today.
+      responses:
+        "200":
+          description: List of calorie entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CalorieEntry"
+    post:
+      operationId: createEntry
+      tags: [entries]
+      summary: Add a calorie entry
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCalorieEntryBody"
+      responses:
+        "201":
+          description: Created entry
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CalorieEntry"
+
+  /entries/{id}:
+    delete:
+      operationId: deleteEntry
+      tags: [entries]
+      summary: Delete a calorie entry
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /entries/summary:
+    get:
+      operationId: getDailySummary
+      tags: [entries]
+      summary: Get daily calorie summary
+      parameters:
+        - name: date
+          in: query
+          required: false
+          schema:
+            type: string
+            description: ISO date string (YYYY-MM-DD). Defaults to today.
+      responses:
+        "200":
+          description: Daily summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DailySummary"
+
+  /entries/history:
+    get:
+      operationId: getHistory
+      tags: [entries]
+      summary: Get calorie history for the past N days
+      parameters:
+        - name: days
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 7
+      responses:
+        "200":
+          description: History by day
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DayHistory"
+
+  /goals:
+    get:
+      operationId: getGoal
+      tags: [goals]
+      summary: Get current daily calorie goal
+      responses:
+        "200":
+          description: Current goal
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CalorieGoal"
+    put:
+      operationId: setGoal
+      tags: [goals]
+      summary: Set daily calorie goal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SetGoalBody"
+      responses:
+        "200":
+          description: Updated goal
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CalorieGoal"
+
+  /ai/analyze-meal:
+    post:
+      operationId: analyzeMeal
+      tags: [ai]
+      summary: Analyze a meal photo and estimate calories
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalyzeMealBody"
+      responses:
+        "200":
+          description: Meal analysis result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MealAnalysis"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +186,174 @@ components:
       required:
         - status
 
+    CalorieEntry:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        calories:
+          type: integer
+        mealType:
+          type: string
+          enum: [breakfast, lunch, dinner, snack]
+        date:
+          type: string
+        imageUrl:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+      required:
+        - id
+        - name
+        - calories
+        - mealType
+        - date
+        - createdAt
+
+    CreateCalorieEntryBody:
+      type: object
+      properties:
+        name:
+          type: string
+        calories:
+          type: integer
+        mealType:
+          type: string
+          enum: [breakfast, lunch, dinner, snack]
+        date:
+          type: string
+        imageUrl:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+      required:
+        - name
+        - calories
+        - mealType
+        - date
+
+    DailySummary:
+      type: object
+      properties:
+        date:
+          type: string
+        totalCalories:
+          type: integer
+        goal:
+          type: integer
+        remaining:
+          type: integer
+        breakdownByMeal:
+          type: object
+          properties:
+            breakfast:
+              type: integer
+            lunch:
+              type: integer
+            dinner:
+              type: integer
+            snack:
+              type: integer
+          required: [breakfast, lunch, dinner, snack]
+        entryCount:
+          type: integer
+      required:
+        - date
+        - totalCalories
+        - goal
+        - remaining
+        - breakdownByMeal
+        - entryCount
+
+    DayHistory:
+      type: object
+      properties:
+        date:
+          type: string
+        totalCalories:
+          type: integer
+        goal:
+          type: integer
+        entryCount:
+          type: integer
+      required:
+        - date
+        - totalCalories
+        - goal
+        - entryCount
+
+    CalorieGoal:
+      type: object
+      properties:
+        id:
+          type: integer
+        dailyCalories:
+          type: integer
+        updatedAt:
+          type: string
+      required:
+        - id
+        - dailyCalories
+        - updatedAt
+
+    SetGoalBody:
+      type: object
+      properties:
+        dailyCalories:
+          type: integer
+      required:
+        - dailyCalories
+
+    AnalyzeMealBody:
+      type: object
+      properties:
+        imageBase64:
+          type: string
+          description: Base64-encoded image data
+        mimeType:
+          type: string
+          description: MIME type of the image (e.g. image/jpeg)
+      required:
+        - imageBase64
+        - mimeType
+
+    MealAnalysis:
+      type: object
+      properties:
+        mealName:
+          type: string
+        estimatedCalories:
+          type: integer
+        confidence:
+          type: string
+          enum: [low, medium, high]
+        description:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/FoodItem"
+      required:
+        - mealName
+        - estimatedCalories
+        - confidence
+        - description
+        - items
+
+    FoodItem:
+      type: object
+      properties:
+        name:
+          type: string
+        calories:
+          type: integer
+        portion:
+          type: string
+      required:
+        - name
+        - calories
+        - portion

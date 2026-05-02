@@ -14,3 +14,123 @@ import * as zod from "zod";
 export const HealthCheckResponse = zod.object({
   status: zod.string(),
 });
+
+/**
+ * @summary List all calorie entries for a date
+ */
+export const ListEntriesQueryParams = zod.object({
+  date: zod.coerce.string().optional(),
+});
+
+export const ListEntriesResponseItem = zod.object({
+  id: zod.number(),
+  name: zod.string(),
+  calories: zod.number(),
+  mealType: zod.enum(["breakfast", "lunch", "dinner", "snack"]),
+  date: zod.string(),
+  imageUrl: zod.string().nullish(),
+  notes: zod.string().nullish(),
+  createdAt: zod.string(),
+});
+export const ListEntriesResponse = zod.array(ListEntriesResponseItem);
+
+/**
+ * @summary Add a calorie entry
+ */
+export const CreateEntryBody = zod.object({
+  name: zod.string(),
+  calories: zod.number(),
+  mealType: zod.enum(["breakfast", "lunch", "dinner", "snack"]),
+  date: zod.string(),
+  imageUrl: zod.string().nullish(),
+  notes: zod.string().nullish(),
+});
+
+/**
+ * @summary Delete a calorie entry
+ */
+export const DeleteEntryParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+/**
+ * @summary Get daily calorie summary
+ */
+export const GetDailySummaryQueryParams = zod.object({
+  date: zod.coerce.string().optional(),
+});
+
+export const GetDailySummaryResponse = zod.object({
+  date: zod.string(),
+  totalCalories: zod.number(),
+  goal: zod.number(),
+  remaining: zod.number(),
+  breakdownByMeal: zod.object({
+    breakfast: zod.number(),
+    lunch: zod.number(),
+    dinner: zod.number(),
+    snack: zod.number(),
+  }),
+  entryCount: zod.number(),
+});
+
+/**
+ * @summary Get calorie history for the past N days
+ */
+export const getHistoryQueryDaysDefault = 7;
+
+export const GetHistoryQueryParams = zod.object({
+  days: zod.coerce.number().default(getHistoryQueryDaysDefault),
+});
+
+export const GetHistoryResponseItem = zod.object({
+  date: zod.string(),
+  totalCalories: zod.number(),
+  goal: zod.number(),
+  entryCount: zod.number(),
+});
+export const GetHistoryResponse = zod.array(GetHistoryResponseItem);
+
+/**
+ * @summary Get current daily calorie goal
+ */
+export const GetGoalResponse = zod.object({
+  id: zod.number(),
+  dailyCalories: zod.number(),
+  updatedAt: zod.string(),
+});
+
+/**
+ * @summary Set daily calorie goal
+ */
+export const SetGoalBody = zod.object({
+  dailyCalories: zod.number(),
+});
+
+export const SetGoalResponse = zod.object({
+  id: zod.number(),
+  dailyCalories: zod.number(),
+  updatedAt: zod.string(),
+});
+
+/**
+ * @summary Analyze a meal photo and estimate calories
+ */
+export const AnalyzeMealBody = zod.object({
+  imageBase64: zod.string().describe("Base64-encoded image data"),
+  mimeType: zod.string().describe("MIME type of the image (e.g. image\/jpeg)"),
+});
+
+export const AnalyzeMealResponse = zod.object({
+  mealName: zod.string(),
+  estimatedCalories: zod.number(),
+  confidence: zod.enum(["low", "medium", "high"]),
+  description: zod.string(),
+  items: zod.array(
+    zod.object({
+      name: zod.string(),
+      calories: zod.number(),
+      portion: zod.string(),
+    }),
+  ),
+});

@@ -8,3 +8,128 @@
 export interface HealthStatus {
   status: string;
 }
+
+export type CalorieEntryMealType =
+  (typeof CalorieEntryMealType)[keyof typeof CalorieEntryMealType];
+
+export const CalorieEntryMealType = {
+  breakfast: "breakfast",
+  lunch: "lunch",
+  dinner: "dinner",
+  snack: "snack",
+} as const;
+
+export interface CalorieEntry {
+  id: number;
+  name: string;
+  calories: number;
+  mealType: CalorieEntryMealType;
+  date: string;
+  /** @nullable */
+  imageUrl?: string | null;
+  /** @nullable */
+  notes?: string | null;
+  createdAt: string;
+}
+
+export type CreateCalorieEntryBodyMealType =
+  (typeof CreateCalorieEntryBodyMealType)[keyof typeof CreateCalorieEntryBodyMealType];
+
+export const CreateCalorieEntryBodyMealType = {
+  breakfast: "breakfast",
+  lunch: "lunch",
+  dinner: "dinner",
+  snack: "snack",
+} as const;
+
+export interface CreateCalorieEntryBody {
+  name: string;
+  calories: number;
+  mealType: CreateCalorieEntryBodyMealType;
+  date: string;
+  /** @nullable */
+  imageUrl?: string | null;
+  /** @nullable */
+  notes?: string | null;
+}
+
+export type DailySummaryBreakdownByMeal = {
+  breakfast: number;
+  lunch: number;
+  dinner: number;
+  snack: number;
+};
+
+export interface DailySummary {
+  date: string;
+  totalCalories: number;
+  goal: number;
+  remaining: number;
+  breakdownByMeal: DailySummaryBreakdownByMeal;
+  entryCount: number;
+}
+
+export interface DayHistory {
+  date: string;
+  totalCalories: number;
+  goal: number;
+  entryCount: number;
+}
+
+export interface CalorieGoal {
+  id: number;
+  dailyCalories: number;
+  updatedAt: string;
+}
+
+export interface SetGoalBody {
+  dailyCalories: number;
+}
+
+export interface AnalyzeMealBody {
+  /** Base64-encoded image data */
+  imageBase64: string;
+  /** MIME type of the image (e.g. image/jpeg) */
+  mimeType: string;
+}
+
+export type MealAnalysisConfidence =
+  (typeof MealAnalysisConfidence)[keyof typeof MealAnalysisConfidence];
+
+export const MealAnalysisConfidence = {
+  low: "low",
+  medium: "medium",
+  high: "high",
+} as const;
+
+export interface FoodItem {
+  name: string;
+  calories: number;
+  portion: string;
+}
+
+export interface MealAnalysis {
+  mealName: string;
+  estimatedCalories: number;
+  confidence: MealAnalysisConfidence;
+  description: string;
+  items: FoodItem[];
+}
+
+export type ListEntriesParams = {
+  /**
+   * ISO date string (YYYY-MM-DD). Defaults to today.
+   */
+  date?: string;
+};
+
+export type GetDailySummaryParams = {
+  /**
+   * ISO date string (YYYY-MM-DD). Defaults to today.
+   */
+  date?: string;
+};
+
+export type GetHistoryParams = {
+  days?: number;
+};

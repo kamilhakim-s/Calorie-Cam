@@ -6,4 +6,20 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from "./analyzeMealBody";
+export * from "./calorieEntry";
+export * from "./calorieEntryMealType";
+export * from "./calorieGoal";
+export * from "./createCalorieEntryBody";
+export * from "./createCalorieEntryBodyMealType";
+export * from "./dailySummary";
+export * from "./dailySummaryBreakdownByMeal";
+export * from "./dayHistory";
+export * from "./foodItem";
+export * from "./getDailySummaryParams";
+export * from "./getHistoryParams";
 export * from "./healthStatus";
+export * from "./listEntriesParams";
+export * from "./mealAnalysis";
+export * from "./mealAnalysisConfidence";
+export * from "./setGoalBody";
